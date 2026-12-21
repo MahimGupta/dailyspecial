@@ -68,7 +68,7 @@ export function Check() {
 
   return (
     <motion.div
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-chili bg-bone shadow-[0_-12px_40px_rgba(28,20,16,0.08)] lg:left-auto lg:right-0 lg:w-[44%]"
+      className="sheet fixed inset-x-3 bottom-3 z-40 lg:left-auto lg:right-3 lg:w-[42%]"
       animate={{ height }}
       transition={spring}
     >

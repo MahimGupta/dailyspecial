@@ -3,11 +3,11 @@
 @theme {
   --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", ui-serif, Georgia, serif;
-  --color-bone: #f3ecdf;
-  --color-ink: #1c1410;
-  --color-chili: #9a3412;
-  --color-mist: #6e6258;
-  --color-line: #e2d8c8;
+  --color-bone: #fff6ea;
+  --color-ink: #141414;
+  --color-chili: #ff3d8a;
+  --color-mist: #4c3d66;
+  --color-line: #1414141f;
 }
 
 html,
@@ -15,10 +15,44 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
-  background: var(--color-bone);
+  background:
+    radial-gradient(circle at 88% 12%, #ffe14a 0 72px, transparent 74px),
+    linear-gradient(165deg, #c9b6ff 0%, #ffb3d9 42%, #e8ff8a 42%);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  top: 18vh;
+  left: 6vw;
+  width: 110px;
+  height: 96px;
+  background: #ff3d8a;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+body::after {
+  top: 28vh;
+  right: 7vw;
+  width: 120px;
+  height: 120px;
+  background: repeating-conic-gradient(#3dcc6e 0 25%, #eaffc2 0 50%);
+  background-size: 24px 24px;
+  border: 4px solid #141414;
+}
+
+#root {
+  position: relative;
+  z-index: 1;
 }
 
 button:not(:disabled),
@@ -31,13 +65,60 @@ button:not(:disabled):active {
 }
 
 ::selection {
-  background: #9a341244;
+  background: #ff3d8a55;
 }
 
 input,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+.chip {
+  border: 2px solid #141414;
+  background: #ffe14a;
+  box-shadow: 3px 3px 0 #141414;
+}
+
+.chip.is-on {
+  background: #141414;
+  color: #fff6ea;
+}
+
+.board {
+  margin: 0 12px 16px;
+}
+
+.sheet {
+  border: 3px solid #141414;
+  background: #fff6ea;
+  box-shadow: 8px 8px 0 #141414;
+}
+
+.showroom {
+  background: #141414;
+  color: #fff6ea;
+}
+
+.showroom button.is-on {
+  background: #ffe14a;
+  color: #141414;
+}
+
+.poster {
+  font-family: var(--font-serif);
+  font-size: clamp(4.5rem, 14vw, 9rem);
+  line-height: 0.8;
+}
+
+@media (max-width: 800px) {
+  .poster {
+    font-size: 3.4rem;
+  }
+  body::before,
+  body::after {
+    opacity: 0.55;
+  }
 }
 
 .dish {

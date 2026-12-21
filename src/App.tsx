@@ -42,8 +42,9 @@ function Header() {
   const { mode, name, role, shut, skin } = useStore();
   const look = skins[skin];
   return (
-    <header className="px-5 pb-4 pt-16">
-      <div className="flex items-baseline justify-between">
+    <header className="px-5 pb-2 pt-16">
+      <p className="poster pointer-events-none leading-none tracking-tight text-ink/20">Today</p>
+      <div className="relative z-10 -mt-6 flex items-end justify-between lg:-mt-14">
         <p className="dish text-3xl">{look.name}</p>
         <p className="text-[11px] uppercase tracking-[0.18em] text-mist">
           {role === "nia" ? "The pass" : mode === "pickup" ? name.trim() || "Pickup" : "Table 4"}

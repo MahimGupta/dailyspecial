@@ -66,7 +66,7 @@ export function Menu() {
   const keep = params.toString();
 
   return (
-    <div className="lg:grid lg:h-[calc(100dvh-7.25rem)] lg:grid-cols-[1.12fr_0.88fr]">
+    <div className="board lg:grid lg:h-[calc(100dvh-9rem)] lg:grid-cols-[1.12fr_0.88fr] lg:gap-3">
       <div className="min-h-0 lg:h-full lg:overflow-y-auto">
         {location.pathname.startsWith("/dish/") ? (
           <Outlet />
@@ -85,10 +85,10 @@ export function Menu() {
           </p>
         )}
       </div>
-      <div className="min-h-0 lg:overflow-y-auto">
-        <div className="sticky top-12 z-10 flex gap-2 overflow-x-auto border-b border-line bg-bone px-5 py-3 lg:top-0">
+      <div className="sheet min-h-0 lg:overflow-y-auto">
+        <div className="sticky top-12 z-10 flex gap-2 overflow-x-auto bg-bone px-4 py-3 lg:top-0">
           {filters.map((f) => (
-            <button key={f.id} type="button" onClick={() => toggle(f.id)} className={`shrink-0 px-3 py-2 text-sm ${on.includes(f.id) ? "bg-ink text-bone" : ""}`}>
+            <button key={f.id} type="button" onClick={() => toggle(f.id)} className={`chip shrink-0 px-3 py-2 text-sm ${on.includes(f.id) ? "is-on" : ""}`}>
               {f.label}
             </button>
           ))}
@@ -141,7 +141,7 @@ function Plate({ dishId, special, search, onRestore }: { dishId: string; special
   const href = new URLSearchParams(search);
   href.set("focus", dish.id);
   return (
-    <motion.article layout className="bg-bone" transition={spring}>
+    <motion.article layout className="sheet" transition={spring}>
       <div className="h-1 bg-chili" />
       <Link to={{ pathname: `/dish/${dish.id}`, search: href.toString() }} className="relative block h-[58vh] lg:h-[calc(100dvh-12.5rem)]">
         <motion.img layoutId={`plate-${dish.id}`} src={dish.photo} alt="" className="h-full w-full object-cover" />
@@ -177,7 +177,7 @@ function Plate({ dishId, special, search, onRestore }: { dishId: string; special
           </div>
         ) : (
           !store.shut && (
-            <button type="button" onClick={add} className="min-h-11 shrink-0 bg-chili px-4 text-sm text-bone">
+            <button type="button" onClick={add} className="min-h-11 shrink-0 border-2 border-ink bg-chili px-4 text-sm text-bone shadow-[4px_4px_0_#141414]">
               Add
             </button>
           )

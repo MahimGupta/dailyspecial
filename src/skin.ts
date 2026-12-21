@@ -1,8 +1,8 @@
 export type SkinId = "marigold" | "kiln";
 
 export const skins = {
-  marigold: { id: "marigold" as const, name: "Marigold", chili: "#9a3412" },
-  kiln: { id: "kiln" as const, name: "Kiln", chili: "#1f4a3a" },
+  marigold: { id: "marigold" as const, name: "Marigold", chili: "#ff3d8a" },
+  kiln: { id: "kiln" as const, name: "Kiln", chili: "#2457ff" },
 };
 
 export function kitchenOpen(now = new Date()) {

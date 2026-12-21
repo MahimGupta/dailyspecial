@@ -86,7 +86,7 @@ export function Dish() {
   }
 
   return (
-    <article className="bg-bone">
+    <article className="sheet">
       <div className="h-1 bg-chili" />
       <div
         className="relative h-[52vh] lg:h-[46vh]"
@@ -104,7 +104,7 @@ export function Dish() {
           <p className="num mt-3 text-lg">{money(price + extra)}</p>
         </div>
         <div className="absolute left-4 top-4 flex gap-2">
-          <button type="button" onClick={back} className="bg-bone px-3 py-2 text-sm">
+          <button type="button" onClick={back} className="border-2 border-ink bg-bone px-3 py-2 text-sm shadow-[3px_3px_0_#141414]">
             Back
           </button>
           {parent && (
