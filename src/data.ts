@@ -389,3 +389,15 @@ export function suggestPairing(dish: Dish, gone: (id: string) => boolean) {
   if (!pick) return null;
   return { id: pick.id, reason: `${pick.name} is still being served.` };
 }
+
+export function linePrice(
+  line: { dishId: string; changes: string[]; addons: string[] },
+  priceOf: (id: string) => number,
+) {
+  const dish = dishById(line.dishId);
+  if (!dish) return 0;
+  const extra = [...line.changes, ...line.addons].reduce((sum, id) => {
+    return sum + ([...dish.changes, ...dish.addons].find((item) => item.id === id)?.price ?? 0);
+  }, 0);
+  return priceOf(line.dishId) + extra;
+}

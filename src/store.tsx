@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { dishById, dishes, specialId, type Dish } from "./data";
+import { dishById, dishes, linePrice, specialId, type Dish } from "./data";
 import { kitchenOpen, type SkinId } from "./skin";
 
 export type Line = {
@@ -26,6 +26,8 @@ export type Ticket = {
 };
 
 type Pair = { id: string; reason: string };
+
+export type Pending = { dishId: string; changes: string[]; addons: string[] };
 
 const KEY = "dailyspecial-v2";
 
@@ -95,7 +97,10 @@ type Store = Saved & {
   setMode: (mode: "table" | "pickup") => void;
   setName: (name: string) => void;
   setWhen: (when: string) => void;
-  add: (dishId: string, changes?: string[], addons?: string[]) => void;
+  add: (dishId: string, changes?: string[], addons?: string[], lineId?: string) => "added" | "ask" | "replaced" | "no";
+  takePending: (which: "ticket" | "new") => void;
+  clearPending: () => void;
+  pending: Pending | null;
   setQty: (id: string, qty: number) => void;
   send: (total: number) => void;
   setPrice: (id: string, price: number) => void;
@@ -131,6 +136,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [skin, setSkin] = useState<SkinId>(initial.skin ?? "marigold");
   const [forceShut, setForceShut] = useState<boolean | null>(initial.forceShut ?? null);
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
   const shut = forceShut ?? !kitchenOpen();
 
   useEffect(() => {
@@ -176,22 +182,51 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     skin,
     forceShut,
     open,
+    pending,
     setOpen,
     setRole,
     setNote,
     setMode,
     setName,
     setWhen,
-    add: (dishId, changes = [], addons = []) => {
-      if (shut || isGone(dishId)) return;
+    add: (dishId, changes = [], addons = [], lineId) => {
+      if (shut || isGone(dishId)) return "no";
+      if (lineId) {
+        setLines((list) => list.map((l) => (l.id === lineId ? { ...l, dishId, changes, addons } : l)));
+        return "replaced";
+      }
+      const live = tickets.find((t) => t.mine && t.status !== "served");
+      if (live && lines.length === 0) {
+        setPending({ dishId, changes, addons });
+        return "ask";
+      }
       setLines((list) => {
         const key = JSON.stringify([dishId, changes, addons]);
         const found = list.find((l) => JSON.stringify([l.dishId, l.changes, l.addons]) === key);
         if (found) return list.map((l) => (l.id === found.id ? { ...l, qty: l.qty + 1 } : l));
         return [...list, { id: `l-${Date.now()}`, dishId, qty: 1, changes, addons }];
       });
-      setOpen(true);
+      return "added";
     },
+    takePending: (which) => {
+      if (!pending) return;
+      const made: Line = { id: `l-${Date.now()}`, dishId: pending.dishId, qty: 1, changes: pending.changes, addons: pending.addons };
+      if (which === "new") {
+        setLines((list) => [...list, made]);
+        setPending(null);
+        return;
+      }
+      const live = tickets.find((t) => t.mine && t.status !== "served");
+      if (!live) {
+        setLines((list) => [...list, made]);
+        setPending(null);
+        return;
+      }
+      const total = linePrice(made, priceOf);
+      setTickets((list) => list.map((t) => (t.id === live.id ? { ...t, lines: [...t.lines, made], total: t.total + total } : t)));
+      setPending(null);
+    },
+    clearPending: () => setPending(null),
     setQty: (id, qty) => setLines((list) => (qty < 1 ? list.filter((l) => l.id !== id) : list.map((l) => (l.id === id ? { ...l, qty } : l)))),
     send: (total) => {
       if (shut || lines.length === 0) return;
