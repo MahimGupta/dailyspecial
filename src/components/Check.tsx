@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { dishById, money } from "../data";
+import { closedLine } from "../skin";
 import { spring } from "../motion";
 import { useStore, type Line, type Status } from "../store";
 
@@ -52,7 +53,7 @@ export function Check() {
             animate={{ y: 0 }}
             transition={spring}
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto bg-bone p-5 lg:left-auto lg:right-0 lg:top-16 lg:max-h-none lg:w-[420px]"
+            className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto bg-bone p-5 lg:left-auto lg:right-0 lg:top-14 lg:max-h-none lg:w-[420px]"
           >
             <div className="flex items-baseline justify-between">
               <h2 className="dish text-4xl leading-none">{mine && count === 0 ? mine.no : "The check"}</h2>
@@ -142,9 +143,13 @@ export function Check() {
                     </div>
                   </div>
                 )}
-                <button type="button" disabled={!canSend || count === 0} onClick={() => store.send(total)} className="mt-5 min-h-12 w-full bg-chili text-bone disabled:opacity-40">
-                  {store.mode === "table" ? "Send to the kitchen" : "Send for pickup"} · {money(total)}
-                </button>
+                {store.shut ? (
+                  <p className="mt-5 text-sm">{closedLine()}</p>
+                ) : (
+                  <button type="button" disabled={!canSend || count === 0} onClick={() => store.send(total)} className="mt-5 min-h-12 w-full bg-chili text-bone disabled:opacity-40">
+                    {store.mode === "table" ? "Send to the kitchen" : "Send for pickup"} · {money(total)}
+                  </button>
+                )}
                 <p className="mt-3 text-xs text-mist">This preview does not charge a card.</p>
               </div>
             )}

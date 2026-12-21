@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { money } from "../data";
+import { closedLine } from "../skin";
 import { useEase } from "../ease";
 import { useBoard, useStore } from "../store";
 
@@ -11,6 +12,7 @@ export function Dish() {
   const board = useBoard();
   const dish = board.find((d) => d.id === id);
   const add = useStore().add;
+  const shut = useStore().shut;
   const price = useEase(dish?.price ?? 0);
   const [changes, setChanges] = useState<string[]>([]);
   const [addons, setAddons] = useState<string[]>([]);
@@ -110,11 +112,12 @@ export function Dish() {
             <p className="mt-2 text-sm text-mist">{dish.pairingReason}</p>
           </Link>
         )}
-        {!dish.soldOut && (
+        {!dish.soldOut && !shut && (
           <button type="button" onClick={() => add(dish.id, changes, addons)} className="mt-8 min-h-12 bg-chili px-5 text-bone">
             Add to the check · {money(price + extra)}
           </button>
         )}
+        {!dish.soldOut && shut && <p className="mt-8 text-sm">{closedLine()}</p>}
       </div>
     </div>
   );

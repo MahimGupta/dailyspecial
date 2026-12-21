@@ -1,9 +1,11 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
 import { LayoutGroup } from "motion/react";
 import { Check } from "./components/Check";
 import { Showroom } from "./components/Showroom";
 import { Dish } from "./pages/Dish";
 import { Menu } from "./pages/Menu";
+import { closedLine, skins } from "./skin";
 import { StoreProvider, useStore } from "./store";
 
 export default function App() {
@@ -12,6 +14,7 @@ export default function App() {
       <BrowserRouter>
         <LayoutGroup>
           <Showroom />
+          <Look />
           <Header />
           <Routes>
             <Route path="/" element={<Menu />}>
@@ -25,14 +28,28 @@ export default function App() {
   );
 }
 
+function Look() {
+  const { skin } = useStore();
+  useEffect(() => {
+    const look = skins[skin];
+    document.documentElement.style.setProperty("--color-chili", look.chili);
+    document.title = `${look.name} — today’s menu`;
+  }, [skin]);
+  return null;
+}
+
 function Header() {
-  const { mode, name, role } = useStore();
+  const { mode, name, role, shut, skin } = useStore();
+  const look = skins[skin];
   return (
-    <header className="flex items-baseline justify-between px-5 py-4 pr-44">
-      <p className="dish text-3xl">Marigold</p>
-      <p className="text-[11px] uppercase tracking-[0.18em] text-mist">
-        {role === "nia" ? "The pass" : mode === "pickup" ? name.trim() || "Pickup" : "Table 4"}
-      </p>
+    <header className="px-5 pb-4 pt-16">
+      <div className="flex items-baseline justify-between">
+        <p className="dish text-3xl">{look.name}</p>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-mist">
+          {role === "nia" ? "The pass" : mode === "pickup" ? name.trim() || "Pickup" : "Table 4"}
+        </p>
+      </div>
+      {shut && role === "guest" && <p className="mt-3 text-sm">{closedLine()}</p>}
     </header>
   );
 }

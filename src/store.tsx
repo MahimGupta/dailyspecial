@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { dishById, dishes, specialId, type Dish } from "./data";
+import { kitchenOpen, type SkinId } from "./skin";
 
 export type Line = {
   id: string;
@@ -54,6 +55,8 @@ type Saved = {
   sentences: Record<string, string>;
   pairings: Record<string, Pair>;
   special: string | null;
+  skin: SkinId;
+  forceShut: boolean | null;
 };
 
 const empty: Saved = {
@@ -69,6 +72,8 @@ const empty: Saved = {
   sentences: {},
   pairings: {},
   special: specialId,
+  skin: "marigold",
+  forceShut: null,
 };
 
 function load(): Saved {
@@ -98,6 +103,9 @@ type Store = Saved & {
   setSentence: (id: string, sentence: string) => void;
   setPairing: (id: string, pair: Pair | null) => void;
   setSpecial: (id: string | null) => void;
+  setSkin: (skin: SkinId) => void;
+  toggleShut: () => void;
+  shut: boolean;
   setStatus: (id: string, status: Status) => void;
   priceOf: (id: string) => number;
   isGone: (id: string) => boolean;
@@ -120,12 +128,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sentences, setSentences] = useState(initial.sentences);
   const [pairings, setPairings] = useState(initial.pairings);
   const [special, setSpecial] = useState<string | null>(initial.special);
+  const [skin, setSkin] = useState<SkinId>(initial.skin ?? "marigold");
+  const [forceShut, setForceShut] = useState<boolean | null>(initial.forceShut ?? null);
   const [open, setOpen] = useState(false);
+  const shut = forceShut ?? !kitchenOpen();
 
   useEffect(() => {
-    const saved: Saved = { role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special };
+    const saved: Saved = { role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special, skin, forceShut };
     localStorage.setItem(KEY, JSON.stringify(saved));
-  }, [role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special]);
+  }, [role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special, skin, forceShut]);
 
   function priceOf(id: string) {
     const dish = dishById(id);
@@ -162,6 +173,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sentences,
     pairings,
     special,
+    skin,
+    forceShut,
     open,
     setOpen,
     setRole,
@@ -170,7 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setName,
     setWhen,
     add: (dishId, changes = [], addons = []) => {
-      if (isGone(dishId)) return;
+      if (shut || isGone(dishId)) return;
       setLines((list) => {
         const key = JSON.stringify([dishId, changes, addons]);
         const found = list.find((l) => JSON.stringify([l.dishId, l.changes, l.addons]) === key);
@@ -181,6 +194,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     setQty: (id, qty) => setLines((list) => (qty < 1 ? list.filter((l) => l.id !== id) : list.map((l) => (l.id === id ? { ...l, qty } : l)))),
     send: (total) => {
+      if (shut || lines.length === 0) return;
       const ticket: Ticket = {
         id: `t-${Date.now()}`,
         no: String(40 + Math.floor(Math.random() * 50)),
@@ -209,6 +223,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return next;
       }),
     setSpecial,
+    setSkin,
+    toggleShut: () => setForceShut(shut ? false : true),
+    shut,
     setStatus: (id, status) => setTickets((list) => list.map((t) => (t.id === id ? { ...t, status } : t))),
     priceOf,
     isGone,

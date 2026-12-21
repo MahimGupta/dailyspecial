@@ -80,7 +80,7 @@ export function Menu() {
 
 function FilterBar({ on, toggle, clear }: { on: FilterId[]; toggle: (id: FilterId) => void; clear: () => void }) {
   return (
-    <div className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-b border-line bg-bone px-5 py-3">
+    <div className="sticky top-12 z-10 flex gap-2 overflow-x-auto border-b border-line bg-bone px-5 py-3">
       {filters.map((f) => {
         const active = on.includes(f.id);
         return (
@@ -137,7 +137,7 @@ function Row({ id }: { id: string }) {
         ) : (
           <>
             <p className="num">{money(price)}</p>
-            {!dish.soldOut && (
+            {!dish.soldOut && !store.shut && (
               <button type="button" onClick={() => store.add(dish.id)} className="mt-2 text-sm text-chili">
                 Add
               </button>
