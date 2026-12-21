@@ -376,3 +376,16 @@ export function facts(dish: Dish) {
   if (dish.vegan) bits.push("Vegan");
   return bits.slice(0, 2);
 }
+
+export function draftSentence(dish: Dish) {
+  if (dish.ingredients.length < 2) return dish.sentence;
+  const rest = dish.ingredients.slice(1).map((item) => item.toLowerCase());
+  return `${dish.ingredients[0]}, with ${rest.join(", ")}.`;
+}
+
+export function suggestPairing(dish: Dish, gone: (id: string) => boolean) {
+  const open = dishes.filter((d) => d.id !== dish.id && !gone(d.id));
+  const pick = open.find((d) => d.section === "drink") ?? open.find((d) => d.section === "small");
+  if (!pick) return null;
+  return { id: pick.id, reason: `${pick.name} is still being served.` };
+}

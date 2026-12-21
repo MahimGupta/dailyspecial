@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { dishById, dishes, specialId, type Dish } from "./data";
 
 export type Line = {
   id: string;
@@ -8,7 +9,10 @@ export type Line = {
   addons: string[];
 };
 
-export type Sent = {
+export type Status = "received" | "pass" | "served";
+
+export type Ticket = {
+  id: string;
   no: string;
   mode: "table" | "pickup";
   name: string;
@@ -16,34 +20,72 @@ export type Sent = {
   note: string;
   lines: Line[];
   total: number;
+  status: Status;
+  mine: boolean;
 };
 
-type State = {
+type Pair = { id: string; reason: string };
+
+const KEY = "dailyspecial-v2";
+
+const seedTicket: Ticket = {
+  id: "seed-table-2",
+  no: "38",
+  mode: "table",
+  name: "Table 2",
+  when: "At the table",
+  note: "The window.",
+  lines: [{ id: "seed-line", dishId: "eggs", qty: 1, changes: [], addons: [] }],
+  total: 14,
+  status: "received",
+  mine: false,
+};
+
+type Saved = {
+  role: "guest" | "nia";
   lines: Line[];
   note: string;
   mode: "table" | "pickup";
   name: string;
   when: string;
-  sent: Sent | null;
-  open: boolean;
+  tickets: Ticket[];
+  prices: Record<string, number>;
+  gone: Record<string, boolean>;
+  sentences: Record<string, string>;
+  pairings: Record<string, Pair>;
+  special: string | null;
 };
 
-const KEY = "dailyspecial-v1";
+const empty: Saved = {
+  role: "guest",
+  lines: [],
+  note: "",
+  mode: "table",
+  name: "",
+  when: "In 15 minutes",
+  tickets: [seedTicket],
+  prices: {},
+  gone: {},
+  sentences: {},
+  pairings: {},
+  special: specialId,
+};
 
-const empty: State = { lines: [], note: "", mode: "table", name: "", when: "In 15 minutes", sent: null, open: false };
-
-function load(): State {
+function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty;
-    return { ...empty, ...(JSON.parse(raw) as State) };
+    const parsed = JSON.parse(raw) as Partial<Saved>;
+    return { ...empty, ...parsed, tickets: parsed.tickets?.length ? parsed.tickets : empty.tickets };
   } catch {
     return empty;
   }
 }
 
-type Store = State & {
+type Store = Saved & {
+  open: boolean;
   setOpen: (open: boolean) => void;
+  setRole: (role: "guest" | "nia") => void;
   setNote: (note: string) => void;
   setMode: (mode: "table" | "pickup") => void;
   setName: (name: string) => void;
@@ -51,40 +93,84 @@ type Store = State & {
   add: (dishId: string, changes?: string[], addons?: string[]) => void;
   setQty: (id: string, qty: number) => void;
   send: (total: number) => void;
-  clearSent: () => void;
+  setPrice: (id: string, price: number) => void;
+  setGone: (id: string, gone: boolean) => void;
+  setSentence: (id: string, sentence: string) => void;
+  setPairing: (id: string, pair: Pair | null) => void;
+  setSpecial: (id: string | null) => void;
+  setStatus: (id: string, status: Status) => void;
+  priceOf: (id: string) => number;
+  isGone: (id: string) => boolean;
+  resolve: (dish: Dish) => Dish;
 };
 
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const initial = useMemo(load, []);
+  const [role, setRole] = useState(initial.role);
   const [lines, setLines] = useState(initial.lines);
   const [note, setNote] = useState(initial.note);
   const [mode, setMode] = useState(initial.mode);
   const [name, setName] = useState(initial.name);
   const [when, setWhen] = useState(initial.when);
-  const [sent, setSent] = useState(initial.sent);
+  const [tickets, setTickets] = useState(initial.tickets);
+  const [prices, setPrices] = useState(initial.prices);
+  const [gone, setGoneMap] = useState(initial.gone);
+  const [sentences, setSentences] = useState(initial.sentences);
+  const [pairings, setPairings] = useState(initial.pairings);
+  const [special, setSpecial] = useState<string | null>(initial.special);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify({ lines, note, mode, name, when, sent }));
-  }, [lines, note, mode, name, when, sent]);
+    const saved: Saved = { role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special };
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  }, [role, lines, note, mode, name, when, tickets, prices, gone, sentences, pairings, special]);
+
+  function priceOf(id: string) {
+    const dish = dishById(id);
+    return prices[id] ?? dish?.price ?? 0;
+  }
+
+  function isGone(id: string) {
+    if (id in gone) return gone[id];
+    return dishById(id)?.soldOut ?? false;
+  }
+
+  function resolve(dish: Dish): Dish {
+    const pair = pairings[dish.id];
+    return {
+      ...dish,
+      price: prices[dish.id] ?? dish.price,
+      soldOut: dish.id in gone ? gone[dish.id] : dish.soldOut,
+      sentence: sentences[dish.id] ?? dish.sentence,
+      pairing: pair ? pair.id : dish.pairing,
+      pairingReason: pair ? pair.reason : dish.pairingReason,
+    };
+  }
 
   const value: Store = {
+    role,
     lines,
     note,
     mode,
     name,
     when,
-    sent,
+    tickets,
+    prices,
+    gone,
+    sentences,
+    pairings,
+    special,
     open,
     setOpen,
+    setRole,
     setNote,
     setMode,
     setName,
     setWhen,
     add: (dishId, changes = [], addons = []) => {
-      setSent(null);
+      if (isGone(dishId)) return;
       setLines((list) => {
         const key = JSON.stringify([dishId, changes, addons]);
         const found = list.find((l) => JSON.stringify([l.dishId, l.changes, l.addons]) === key);
@@ -95,7 +181,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     setQty: (id, qty) => setLines((list) => (qty < 1 ? list.filter((l) => l.id !== id) : list.map((l) => (l.id === id ? { ...l, qty } : l)))),
     send: (total) => {
-      setSent({
+      const ticket: Ticket = {
+        id: `t-${Date.now()}`,
         no: String(40 + Math.floor(Math.random() * 50)),
         mode,
         name: mode === "pickup" ? name.trim() : "Table 4",
@@ -103,12 +190,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         note,
         lines,
         total,
-      });
+        status: "received",
+        mine: true,
+      };
+      setTickets((list) => [ticket, ...list]);
       setLines([]);
       setNote("");
       setOpen(true);
     },
-    clearSent: () => setSent(null),
+    setPrice: (id, price) => setPrices((map) => ({ ...map, [id]: price })),
+    setGone: (id, next) => setGoneMap((map) => ({ ...map, [id]: next })),
+    setSentence: (id, sentence) => setSentences((map) => ({ ...map, [id]: sentence })),
+    setPairing: (id, pair) =>
+      setPairings((map) => {
+        const next = { ...map };
+        if (!pair) delete next[id];
+        else next[id] = pair;
+        return next;
+      }),
+    setSpecial,
+    setStatus: (id, status) => setTickets((list) => list.map((t) => (t.id === id ? { ...t, status } : t))),
+    priceOf,
+    isGone,
+    resolve,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -118,4 +222,23 @@ export function useStore() {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("store");
   return ctx;
+}
+
+export function useBoard() {
+  const { prices, gone, sentences, pairings } = useStore();
+  return useMemo(
+    () =>
+      dishes.map((dish) => {
+        const pair = pairings[dish.id];
+        return {
+          ...dish,
+          price: prices[dish.id] ?? dish.price,
+          soldOut: dish.id in gone ? gone[dish.id] : dish.soldOut,
+          sentence: sentences[dish.id] ?? dish.sentence,
+          pairing: pair ? pair.id : dish.pairing,
+          pairingReason: pair ? pair.reason : dish.pairingReason,
+        };
+      }),
+    [prices, gone, sentences, pairings],
+  );
 }

@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { motion } from "motion/react";
-import { dishById, money } from "../data";
-import { useStore } from "../store";
+import { money } from "../data";
+import { useEase } from "../ease";
+import { useBoard, useStore } from "../store";
 
 export function Dish() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const dish = dishById(id);
+  const board = useBoard();
+  const dish = board.find((d) => d.id === id);
   const add = useStore().add;
+  const price = useEase(dish?.price ?? 0);
   const [changes, setChanges] = useState<string[]>([]);
   const [addons, setAddons] = useState<string[]>([]);
   const [asked, setAsked] = useState(false);
@@ -24,7 +27,7 @@ export function Dish() {
     );
   }
 
-  const pair = dish.pairing ? dishById(dish.pairing) : undefined;
+  const pair = dish.pairing ? board.find((d) => d.id === dish.pairing) : undefined;
   const extra =
     dish.changes.filter((c) => changes.includes(c.id)).reduce((n, c) => n + c.price, 0) +
     dish.addons.filter((c) => addons.includes(c.id)).reduce((n, c) => n + c.price, 0);
@@ -41,7 +44,7 @@ export function Dish() {
       </button>
       <div className="px-5 py-6 pb-28">
         <h1 className="dish text-5xl leading-none">{dish.name}</h1>
-        <p className="num mt-3 text-lg">{money(dish.price + extra)}</p>
+        <p className="num mt-3 text-lg">{money(price + extra)}</p>
         <p className="mt-4 max-w-md text-lg leading-snug">{dish.sentence}</p>
         {dish.soldOut && <p className="mt-4 text-sm">Gone for today. The kitchen is not sending any more.</p>}
         {dish.note && !dish.soldOut && <p className="mt-3 text-sm text-mist">{dish.note}</p>}
@@ -109,7 +112,7 @@ export function Dish() {
         )}
         {!dish.soldOut && (
           <button type="button" onClick={() => add(dish.id, changes, addons)} className="mt-8 min-h-12 bg-chili px-5 text-bone">
-            Add to the check · {money(dish.price + extra)}
+            Add to the check · {money(price + extra)}
           </button>
         )}
       </div>
