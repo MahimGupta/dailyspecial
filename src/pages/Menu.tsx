@@ -86,7 +86,7 @@ export function Menu() {
         )}
       </div>
       <div className="sheet min-h-0 lg:overflow-y-auto">
-        <div className="sticky top-12 z-10 flex gap-2 overflow-x-auto bg-bone px-4 py-3 lg:top-0">
+        <div className="sticky top-12 z-10 flex gap-2 overflow-x-auto bg-bone px-4 py-3 pb-4 lg:top-0">
           {filters.map((f) => (
             <button key={f.id} type="button" onClick={() => toggle(f.id)} className={`chip shrink-0 px-3 py-2 text-sm ${on.includes(f.id) ? "is-on" : ""}`}>
               {f.label}
@@ -143,11 +143,11 @@ function Plate({ dishId, special, search, onRestore }: { dishId: string; special
   return (
     <motion.article layout className="sheet" transition={spring}>
       <div className="h-1 bg-chili" />
-      <Link to={{ pathname: `/dish/${dish.id}`, search: href.toString() }} className="relative block h-[58vh] lg:h-[calc(100dvh-12.5rem)]">
+      <Link to={{ pathname: `/dish/${dish.id}`, search: href.toString() }} className="relative block h-[42vh] sm:h-[50vh] lg:h-[calc(100dvh-12.5rem)]">
         <motion.img layoutId={`plate-${dish.id}`} src={dish.photo} alt="" className="h-full w-full object-cover" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/45 to-transparent p-5 text-bone">
           <p className="text-[11px] uppercase tracking-[0.18em]">{special ? "Today’s special" : bits.join(" · ") || "On the board"}</p>
-          <p className="dish mt-2 text-5xl leading-none lg:text-6xl">{dish.name}</p>
+          <p className="dish mt-2 text-4xl leading-none sm:text-5xl lg:text-6xl">{dish.name}</p>
           <p className="num mt-3 text-lg">{money(price)}</p>
         </div>
       </Link>
